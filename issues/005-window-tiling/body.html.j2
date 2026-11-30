@@ -1,0 +1,341 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as ui %}
+{% set sheet = cheatsheets["macos-shortcuts"] %}
+{% set sheet_png = "cheatsheets/" ~ sheet.slug ~ ".png" %}
+
+{% block title %}{{ issue.title }} · {{ site.name }} #{{ issue.number }}{% endblock %}
+
+{% block masthead_meta %}
+<span class="masthead__issue">Issue {{ issue.number }} · {{ issue.published.strftime("%B %-d, %Y") }}</span>
+{% endblock %}
+
+{% block head %}
+<style>
+  /* Demo CSS lives in each issue so building a new issue never changes an old one. */
+
+  /* ---- A tiny Mac desktop with two windows ---- */
+  .desk {
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--nfv-light-blue);
+  }
+  .menubar { position: absolute; inset: 0 0 auto; height: 24px; background: rgba(255, 255, 255, 0.85); }
+
+  /* Tiled positions, with the small margins macOS leaves around tiled windows. */
+  .desk { --tile-top: 32px; --tile-height: calc(100% - 40px); --tile-width: calc(50% - 12px); }
+
+  .tw {
+    position: absolute;
+    border-radius: 8px;
+    background: var(--nfv-white);
+    box-shadow: 0 1px 2px rgba(5, 28, 44, 0.15), 0 6px 18px rgba(5, 28, 44, 0.14);
+    overflow: hidden;
+  }
+  .tw__bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--nfv-cool-gray-2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--nfv-cool-gray-9);
+    white-space: nowrap;
+  }
+  .tw__bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--nfv-cool-gray-4); flex: none; }
+  .tw__bar span { margin-left: 6px; }
+  .tw__body { padding: 12px; display: grid; gap: 8px; }
+  .tw__body i { display: block; height: 8px; border-radius: 4px; background: var(--nfv-cool-gray-2); }
+  .tw__body i:nth-child(odd) { width: 92%; }
+  .tw__body i:nth-child(3n) { width: 70%; }
+  /* The rubric is a grid of cells; the essay is lines of text. */
+  .tw--rubric .tw__body { grid-template-columns: 1.4fr repeat(3, 1fr); }
+  .tw--rubric .tw__body i { width: auto; height: 22px; border-radius: 3px; }
+  .tw--rubric .tw__body i:nth-child(-n+4) { height: 10px; background: var(--nfv-navy); }
+
+  .pointer { position: absolute; width: 22px; height: 22px; pointer-events: none; }
+
+  /* Where a dragged window will land */
+  .zone {
+    position: absolute;
+    top: var(--tile-top);
+    width: var(--tile-width);
+    height: var(--tile-height);
+    border: 2px solid var(--nfv-white);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.35);
+    opacity: 0;
+  }
+  .zone--left { left: 8px; }
+  .zone--right { left: calc(50% + 4px); }
+
+  .demo-keys { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; font-size: 1.4rem; }
+  .demo-keys .key { min-width: 2.2em; height: 2.2em; padding: 0 0.5em; }
+
+  /* ---- Demo 1: drag each window to an edge (10 s loop) ---- */
+  .drag-demo { --dur: 10s; }
+  .drag-demo .tw--rubric { animation: drag-rubric var(--dur) infinite; }
+  .drag-demo .tw--essay { animation: drag-essay var(--dur) infinite; }
+  .drag-demo .tw--essay .pointer { left: 45%; top: 2px; opacity: 0; animation: drag-pointer-essay var(--dur) infinite; }
+  .drag-demo .tw--rubric .pointer { left: 45%; top: 2px; opacity: 0; animation: drag-pointer-rubric var(--dur) infinite; }
+  .drag-demo .zone--right { animation: drag-zone-right var(--dur) infinite; }
+  .drag-demo .zone--left { animation: drag-zone-left var(--dur) infinite; }
+  .drag-demo .steps li:nth-child(1) { animation: drag-step-1 var(--dur) infinite; }
+  .drag-demo .steps li:nth-child(2) { animation: drag-step-2 var(--dur) infinite; }
+  .drag-demo .steps li:nth-child(3) { animation: drag-step-3 var(--dur) infinite; }
+
+  /* Essay starts in front, gets dragged right and snaps to the right half. */
+  @keyframes drag-essay {
+    0%, 8% { left: 30%; top: 26%; width: 52%; height: 62%; z-index: 2; }
+    24%, 29% { left: 56%; top: 22%; width: 52%; height: 62%; z-index: 2; }
+    32%, 37% { left: calc(50% + 4px); top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); z-index: 2; }
+    38%, 94% { left: calc(50% + 4px); top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); z-index: 1; }
+    100% { left: 30%; top: 26%; width: 52%; height: 62%; z-index: 2; }
+  }
+  /* Rubric starts behind, comes to the front, gets dragged left and snaps to the left half. */
+  @keyframes drag-rubric {
+    0%, 37% { left: 8%; top: 16%; width: 50%; height: 64%; z-index: 1; }
+    38%, 40% { left: 8%; top: 16%; width: 50%; height: 64%; z-index: 2; }
+    54%, 58% { left: -4%; top: 20%; width: 50%; height: 64%; z-index: 2; }
+    61%, 94% { left: 8px; top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); z-index: 2; }
+    100% { left: 8%; top: 16%; width: 50%; height: 64%; z-index: 1; }
+  }
+  @keyframes drag-pointer-essay { 0%, 5% { opacity: 0; } 8%, 29% { opacity: 1; } 32%, 100% { opacity: 0; } }
+  @keyframes drag-pointer-rubric { 0%, 36% { opacity: 0; } 40%, 58% { opacity: 1; } 61%, 100% { opacity: 0; } }
+  @keyframes drag-zone-right { 0%, 23% { opacity: 0; } 25%, 30% { opacity: 1; } 32%, 100% { opacity: 0; } }
+  @keyframes drag-zone-left { 0%, 53% { opacity: 0; } 55%, 59% { opacity: 1; } 61%, 100% { opacity: 0; } }
+  @keyframes drag-step-1 { 0%, 6%, 34%, 100% { background: var(--nfv-white); } 8%, 32% { background: var(--nfv-light-blue); } }
+  @keyframes drag-step-2 { 0%, 36%, 62%, 100% { background: var(--nfv-white); } 38%, 60% { background: var(--nfv-light-blue); } }
+  @keyframes drag-step-3 { 0%, 62%, 94%, 100% { background: var(--nfv-white); } 64%, 92% { background: var(--nfv-light-blue); } }
+
+  /* ---- Demo 2: one shortcut arranges both windows (7 s loop) ---- */
+  .keys-demo { --dur: 7s; }
+  .keys-demo .tw--slides { animation: keys-front var(--dur) infinite; }
+  .keys-demo .tw--plan { animation: keys-back var(--dur) infinite; }
+  .keys-demo .press-arrange .key { animation: keys-press var(--dur) infinite; }
+  .keys-demo .steps li:nth-child(1) { animation: keys-step-1 var(--dur) infinite; }
+  .keys-demo .steps li:nth-child(2) { animation: keys-step-2 var(--dur) infinite; }
+  .keys-demo .steps li:nth-child(3) { animation: keys-step-3 var(--dur) infinite; }
+
+  @keyframes keys-front {
+    0%, 30% { left: 22%; top: 20%; width: 56%; height: 66%; z-index: 2; }
+    36%, 92% { left: 8px; top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); z-index: 2; }
+    100% { left: 22%; top: 20%; width: 56%; height: 66%; z-index: 2; }
+  }
+  @keyframes keys-back {
+    0%, 30% { left: 34%; top: 13%; width: 56%; height: 66%; z-index: 1; }
+    36%, 92% { left: calc(50% + 4px); top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); z-index: 1; }
+    100% { left: 34%; top: 13%; width: 56%; height: 66%; z-index: 1; }
+  }
+  @keyframes keys-press { 0%, 21%, 31%, 100% { transform: none; background: var(--nfv-navy); color: var(--nfv-white); } 22%, 30% { transform: translateY(0.12em); background: var(--nfv-light-blue); color: var(--nfv-midnight); box-shadow: none; } }
+  @keyframes keys-step-1 { 0%, 2%, 18%, 100% { background: var(--nfv-white); } 4%, 16% { background: var(--nfv-light-blue); } }
+  @keyframes keys-step-2 { 0%, 18%, 33%, 100% { background: var(--nfv-white); } 20%, 31% { background: var(--nfv-light-blue); } }
+  @keyframes keys-step-3 { 0%, 34%, 92%, 100% { background: var(--nfv-white); } 36%, 90% { background: var(--nfv-light-blue); } }
+
+  /* ---- Pause button and reduced motion: show both windows already tiled ---- */
+  .motion-paused .demo *,
+  .motion-paused .demo *::before { animation-play-state: paused !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo *, .demo *::before { animation: none !important; }
+    .demo__toolbar, .pointer, .zone { display: none; }
+    .tw--rubric, .tw--slides { left: 8px; top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); }
+    .tw--essay, .tw--plan { left: calc(50% + 4px); top: var(--tile-top); width: var(--tile-width); height: var(--tile-height); }
+  }
+
+  @media (max-width: 600px) {
+    .desk { height: 240px; }
+    .demo-keys { font-size: 1.1rem; gap: 8px; }
+  }
+</style>
+{% endblock %}
+
+{% macro pointer() -%}
+<svg class="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.6-4.3 3 6.6 3-1.4-3-6.4h6.3z" fill="#231F20" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{# A small window. `kind` picks the content: "grid" for a rubric, "lines" for text. #}
+{% macro tile_window(class_, title, kind="lines", with_pointer=false) -%}
+<div class="tw {{ class_ }}">
+  <div class="tw__bar"><i></i><i></i><i></i><span>{{ title }}</span>{% if with_pointer %}{{ pointer() }}{% endif %}</div>
+  <div class="tw__body">{% for _ in range(16 if kind == "grid" else 9) %}<i></i>{% endfor %}</div>
+</div>
+{%- endmacro %}
+
+{% macro pause_button() -%}
+<div class="demo__toolbar"><button type="button" class="motion-toggle" aria-pressed="false">Pause animations</button></div>
+{%- endmacro %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+<section class="block" style="padding-top: 24px;">
+  <span class="kicker">Issue {{ issue.number }} · This week's skill</span>
+  {{ ui.headline("Side by side.", "Two windows, both in view.", tag="h1", class_="display") }}
+  <p class="lede">
+    Grading season means a lot of clicking back and forth: rubric, student work, rubric again.
+    This week, snap two windows to each half of the screen so you can see both at once. It works on
+    macOS Sequoia 15 and later.
+  </p>
+  <hr class="rule">
+</section>
+
+{# ------------------------------------------------------------------ Drag #}
+<section class="block">
+  {{ ui.headline("Drag it.", "To the edge of the screen.") }}
+  <p>
+    Drag a window by its top bar to the left or right edge of your screen. A highlighted area shows
+    where it will land; let go and the window snaps into that half. Drag the other window to the
+    other edge and you're set.
+  </p>
+
+  <figure class="demo drag-demo" data-gif="drag-to-tile" data-gif-seconds="10" data-gif-start="0.75">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="desk" aria-hidden="true">
+        <div class="menubar"></div>
+        <div class="zone zone--left"></div>
+        <div class="zone zone--right"></div>
+        {{ tile_window("tw--rubric", "Rubric", kind="grid", with_pointer=true) }}
+        {{ tile_window("tw--essay", "Student essay", with_pointer=true) }}
+      </div>
+      <ol class="steps">
+        <li><span>Drag one window to the right edge</span></li>
+        <li><span>Drag the other to the left edge</span></li>
+        <li><span>Work with both side by side</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      Drag a window up to the menu bar to fill the whole screen. Hold {{ ui.combo("opt") }} while
+      dragging to see more places to drop it.
+    </figcaption>
+  </figure>
+</section>
+
+{# -------------------------------------------------------------- Keyboard #}
+<section class="block">
+  {{ ui.headline("Or skip the drag.", "Use the keyboard.") }}
+  <p>
+    All of these start with the Globe key {{ ui.combo("fn") }} (bottom-left on newer Mac keyboards,
+    labeled fn on older ones) and Control {{ ui.combo("ctrl") }}.
+  </p>
+  <ul class="cards">
+    <li class="card">
+      {{ ui.combos("fn ctrl left/right") }}
+      <h3>Left or right half</h3>
+      <p>Moves the window you're using to that half of the screen.</p>
+    </li>
+    <li class="card">
+      {{ ui.combos("fn ctrl F") }}
+      <h3>Fill the screen</h3>
+      <p>Makes the window as big as your desktop, without going full screen.</p>
+    </li>
+    <li class="card">
+      {{ ui.combos("fn ctrl R") }}
+      <h3>Put it back</h3>
+      <p>Returns the window to the size it was before you tiled it.</p>
+    </li>
+  </ul>
+
+  <figure class="demo keys-demo" data-gif="arrange-two-windows" data-gif-seconds="7" data-gif-start="0.7">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="desk" aria-hidden="true">
+        <div class="menubar"></div>
+        {{ tile_window("tw--plan", "Lesson plan") }}
+        {{ tile_window("tw--slides", "Lesson slides") }}
+      </div>
+      <div class="demo-keys press-arrange" aria-hidden="true">
+        {{ ui.keycap(parse_combo("fn")[0]) }}
+        {{ ui.keycap(parse_combo("ctrl")[0], show_name=true) }}
+        {{ ui.keycap(parse_combo("shift")[0], show_name=true) }}
+        {{ ui.keycap(parse_combo("left")[0]) }}
+      </div>
+      <ol class="steps">
+        <li><span>Click the window you want on the left</span></li>
+        <li><span>Press {{ ui.combo("fn ctrl shift left") }}</span></li>
+        <li><span>The window behind it fills the right half</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      The bonus shortcut arranges two windows at once. Use the right arrow instead to put the front
+      window on the right.
+    </figcaption>
+  </figure>
+
+  <aside class="callout">
+    <span class="kicker">Not snapping?</span>
+    <h3>Check your macOS and one setting</h3>
+    <p>
+      Tiling needs macOS Sequoia 15 or later. To check, open the Apple menu and choose
+      <b>About This Mac</b>. If you're on Sequoia or later and dragging doesn't snap, open
+      <b>System Settings → Desktop &amp; Dock</b> and turn on the tiling options under
+      <b>Windows</b>. You can also hold the pointer over the green button in a window's top-left
+      corner to pick a layout.
+    </p>
+  </aside>
+
+  <aside class="callout">
+    <span class="kicker">Before you share</span>
+    <h3>Projecting? Check the other half</h3>
+    <p>
+      A gradebook tiled next to your slides is easy to forget about. Before you show your screen to
+      the class, minimize it with {{ ui.combo("cmd M") }} or close it.
+    </p>
+  </aside>
+
+  <div class="two-up">
+    <aside class="callout">
+      <span class="kicker">Try it this week</span>
+      <h3>Grade with both in view</h3>
+      <p>
+        Open your rubric and one student's work. Click the rubric, press
+        {{ ui.combo("fn ctrl shift left") }}, and grade without switching windows once.
+      </p>
+    </aside>
+    <aside class="callout">
+      <span class="kicker">Classroom corner</span>
+      <h3>Directions on one side, work on the other</h3>
+      <div class="key-row">
+        {% for word, spanish in [("Window", "Ventana"), ("Left", "Izquierda"), ("Right", "Derecha")] %}
+        <figure>
+          <figcaption>{{ word }}<span lang="es">{{ spanish }}</span></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <p>
+        Students can keep the directions or a word bank open next to their work, so they don't lose
+        their place switching windows. The arrow points where the window goes.
+      </p>
+    </aside>
+  </div>
+
+  <p>
+    The tiling shortcuts are also on the <a href="{{ sheet_png }}">Mac cheat sheet from Issue 1</a>,
+    in the Apps and windows section.
+  </p>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Pause / play every demo on the page (WCAG 2.2.2: moving content can be paused).
+  const motionToggles = document.querySelectorAll(".motion-toggle");
+  function setMotionPaused(paused) {
+    document.body.classList.toggle("motion-paused", paused);
+    motionToggles.forEach((button) => {
+      button.setAttribute("aria-pressed", String(paused));
+      button.textContent = paused ? "Play animations" : "Pause animations";
+    });
+  }
+  motionToggles.forEach((button) =>
+    button.addEventListener("click", () =>
+      setMotionPaused(!document.body.classList.contains("motion-paused"))
+    )
+  );
+</script>
+{% endblock %}

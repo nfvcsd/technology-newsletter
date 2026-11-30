@@ -1,0 +1,112 @@
+{% extends "email_base.html.j2" %}
+{% import "email_macros.html.j2" as em %}
+{% set sheet = cheatsheets["macos-shortcuts"] %}
+{% set sheet_png = absolute("cheatsheets/" ~ sheet.slug ~ ".png") %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+{% call em.row("28px 28px 8px") %}
+  {{ em.kicker("Issue " ~ issue.number ~ " · This week's skill") }}
+  {{ em.headline("Side by side.", "Two windows, both in view.", size=28) }}
+  {% call em.paragraph() %}
+    Grading season means a lot of clicking back and forth: rubric, student work, rubric again. This
+    week, snap two windows to each half of the screen so you can see both at once. It works on macOS
+    Sequoia 15 and later.
+  {% endcall %}
+  {{ em.rule() }}
+{% endcall %}
+
+{# ------------------------------------------------------------------ Drag #}
+{% call em.row("28px 28px 32px") %}
+  {{ em.headline("Drag it.", "To the edge of the screen.") }}
+  {% call em.paragraph() %}
+    Drag a window by its top bar to the left or right edge of your screen. A highlighted area shows
+    where it will land; let go and the window snaps into that half. Drag the other window to the
+    other edge and you're set.
+  {% endcall %}
+  {{ em.image(absolute(gifs["drag-to-tile"]), "Animation: a student essay window is dragged to the right edge and snaps to the right half, then a rubric window is dragged to the left edge and snaps to the left half.", href=absolute(issue.filename)) }}
+  {{ em.steps(["Drag one window to the right edge", "Drag the other to the left edge", "Work with both side by side"]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    Drag a window up to the menu bar to fill the whole screen. Hold {{ em.combo("opt") }} while
+    dragging to see more places to drop it.
+  {% endcall %}
+{% endcall %}
+
+{# -------------------------------------------------------------- Keyboard #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Or skip the drag.", "Use the keyboard.") }}
+  {% call em.paragraph() %}
+    All of these start with the Globe key {{ em.combo("fn") }} (bottom-left on newer Mac keyboards,
+    labeled fn on older ones) and Control {{ em.combo("ctrl") }}.
+  {% endcall %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.shortcut("fn ctrl left/right", "Left or right half") %}Moves the window you're using to that half of the screen.{% endcall %}
+    {% call em.shortcut("fn ctrl F", "Fill the screen") %}Makes the window as big as your desktop, without going full screen.{% endcall %}
+    {% call em.shortcut("fn ctrl R", "Put it back") %}Returns the window to the size it was before you tiled it.{% endcall %}
+  </table>
+  <div style="height:20px;line-height:20px;font-size:20px;">&nbsp;</div>
+  {{ em.image(absolute(gifs["arrange-two-windows"]), "Animation: Globe, Control, Shift, and Left Arrow are pressed, and two overlapping windows snap side by side, the front window on the left.", href=absolute(issue.filename)) }}
+  {% set step_2 %}Press {{ em.combo("fn ctrl shift left") }}{% endset %}
+  {{ em.steps(["Click the window you want on the left", step_2, "The window behind it fills the right half"]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    The bonus shortcut arranges two windows at once. Use the right arrow instead to put the front
+    window on the right.
+  {% endcall %}
+{% endcall %}
+
+{# ------------------------------------------------------------ Callouts #}
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Not snapping?", "Check your macOS and one setting") %}
+    {% call em.paragraph() %}
+      Tiling needs macOS Sequoia 15 or later. To check, open the Apple menu and choose
+      <strong>About This Mac</strong>. If you're on Sequoia or later and dragging doesn't snap, open
+      <strong>System Settings → Desktop &amp; Dock</strong> and turn on the tiling options under
+      <strong>Windows</strong>. You can also hold the pointer over the green button in a window's
+      top-left corner to pick a layout.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Before you share", "Projecting? Check the other half") %}
+    {% call em.paragraph() %}
+      A gradebook tiled next to your slides is easy to forget about. Before you show your screen to
+      the class, minimize it with {{ em.combo("cmd M") }} or close it.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Try it this week", "Grade with both in view") %}
+    {% call em.paragraph() %}
+      Open your rubric and one student's work. Click the rubric, press
+      {{ em.combo("fn ctrl shift left") }}, and grade without switching windows once.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Classroom corner", "Directions on one side, work on the other") %}
+    {% call em.paragraph() %}
+      Window <span lang="es" style="color:{{ em.GRAY_9 }};">(ventana)</span> &nbsp;·&nbsp;
+      Left <span lang="es" style="color:{{ em.GRAY_9 }};">(izquierda)</span> &nbsp;·&nbsp;
+      Right <span lang="es" style="color:{{ em.GRAY_9 }};">(derecha)</span>
+    {% endcall %}
+    {% call em.paragraph() %}
+      Students can keep the directions or a word bank open next to their work, so they don't lose
+      their place switching windows. The arrow points where the window goes.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("8px 28px 40px") %}
+  {% call em.paragraph() %}
+    The tiling shortcuts are also on the <a href="{{ sheet_png }}" style="color:{{ em.NAVY }};">Mac cheat sheet from Issue 1</a>,
+    in the Apps and windows section.
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}
