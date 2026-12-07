@@ -1,0 +1,132 @@
+{% extends "email_base.html.j2" %}
+{% import "email_macros.html.j2" as em %}
+{% set sheet = cheatsheets["macos-shortcuts"] %}
+{% set sheet_png = absolute("cheatsheets/" ~ sheet.slug ~ ".png") %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+{% call em.row("28px 28px 8px") %}
+  {{ em.kicker("Issue " ~ issue.number ~ " · This week's skill") }}
+  {{ em.headline("Just type it.", "Spotlight finds the rest.", size=28) }}
+  {% call em.paragraph() %}
+    Press {{ em.combo("cmd space") }} and start typing. Spotlight opens apps, finds files, and does
+    quick math from one search bar, so your hands never leave the keyboard. It works on every Mac we
+    support.
+  {% endcall %}
+  {{ em.rule() }}
+{% endcall %}
+
+{# ------------------------------------------------------------- Open apps #}
+{% call em.row("28px 28px 32px") %}
+  {{ em.headline("Open anything.", "In three keystrokes.") }}
+  {% call em.paragraph() %}
+    Press {{ em.combo("cmd space") }} to open Spotlight. Type the first few letters of an app's name.
+    When the app is highlighted at the top of the list, press {{ em.combo("return") }} to open it.
+  {% endcall %}
+  {{ em.image(absolute(gifs["open-an-app"]), "Animation: Command and Space are pressed and the Spotlight bar opens. Typing k-e-y-n highlights Keynote at the top of the results, then Return opens the Keynote window.", href=absolute(issue.filename)) }}
+  {% set step_1 %}Press {{ em.combo("cmd space") }}{% endset %}
+  {% set step_3 %}Press {{ em.combo("return") }} to open it{% endset %}
+  {{ em.steps([step_1, "Type the first few letters", step_3]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    The top result isn't the one you want? Press the down arrow to move to it before you press
+    Return.
+  {% endcall %}
+{% endcall %}
+
+{# ------------------------------------------------------------------ Math #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Do the math.", "Right in the search bar.") }}
+  {% call em.paragraph() %}
+    Type a math problem and the answer shows up as you type. There's no need to open Calculator. Use
+    <strong>*</strong> to multiply and <strong>/</strong> to divide.
+  {% endcall %}
+  {{ em.image(absolute(gifs["quick-math"]), "Animation: Spotlight opens, 41/50*100 is typed, and the answer 82 appears under the search bar.", href=absolute(issue.filename)) }}
+  {% set step_1 %}Press {{ em.combo("cmd space") }}{% endset %}
+  {{ em.steps([step_1, "Type a math problem", "Read the answer right there"]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    41 out of 50, times 100, is a score of 82 percent.
+  {% endcall %}
+  {% call em.paragraph() %}A few more things to try:{% endcall %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.item("Convert units") %}<strong>5 miles in km</strong> or <strong>32°F in C</strong> converts units.{% endcall %}
+    {% call em.item("Look up a word") %}A word such as <strong>photosynthesis</strong> shows its dictionary definition.{% endcall %}
+    {% call em.item("Find a file") %}Part of a file's name, or a word inside it, finds the document.{% endcall %}
+  </table>
+{% endcall %}
+
+{# ---------------------------------------------------------------- Shortcuts #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Found it.", "Now what?") }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.shortcut("cmd space", "Open or close") %}Opens Spotlight. Press it again to close Spotlight.{% endcall %}
+    {% call em.shortcut("return", "Open the result") %}Opens whichever line is highlighted. Arrow keys move the highlight.{% endcall %}
+    {% call em.shortcut("space", "Peek inside") %}Shows a quick preview of a document, PDF, or picture without opening it.{% endcall %}
+    {% call em.shortcut("cmd R", "Show in Finder") %}Opens the folder where the file is saved.{% endcall %}
+  </table>
+{% endcall %}
+
+{# ------------------------------------------------------------ Callouts #}
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("New on your Mac · macOS Tahoe 26 and later", "Jump straight to apps, files, actions, or your clipboard") %}
+    {% call em.paragraph() %}
+      After you press {{ em.combo("cmd space") }}, press {{ em.combo("cmd 1") }} for apps,
+      {{ em.combo("cmd 2") }} for files, {{ em.combo("cmd 3") }} for actions, or
+      {{ em.combo("cmd 4") }} for things you copied earlier. Actions do small jobs without opening an
+      app, such as setting a timer or making a reminder. Click <strong>Add quick keys</strong> next to
+      an action to give it a short code you can type.
+    {% endcall %}
+    {% call em.paragraph() %}
+      On macOS 27, the bar says <strong>Search or Ask</strong>. If Siri AI is turned on, a Siri
+      suggestion can appear at the top of the list, so check which line is highlighted before you
+      press Return.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Before you share", "Search before you project") %}
+    {% call em.paragraph() %}
+      Spotlight shows file names as you type. On Tahoe 26 and later, {{ em.combo("cmd 4") }} also
+      lists things you copied, which could include a grade or a student's name. Do your searching
+      before you share your screen. To shorten how long copied items are kept, or turn clipboard
+      history off, open <strong>System Settings → Spotlight</strong> (macOS 26.1 and later).
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Try it this week", "One day, no Dock") %}
+    {% call em.paragraph() %}
+      For one whole day, open every app with {{ em.combo("cmd space") }}. Type two or three letters
+      and press Return. By the afternoon it will feel faster than reaching for the mouse.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Classroom corner", "Find it by name") %}
+    {% call em.paragraph() %}
+      Search <span lang="es" style="color:{{ em.GRAY_9 }};">(buscar)</span> &nbsp;·&nbsp;
+      Type <span lang="es" style="color:{{ em.GRAY_9 }};">(escribir)</span> &nbsp;·&nbsp;
+      Open <span lang="es" style="color:{{ em.GRAY_9 }};">(abrir)</span>
+    {% endcall %}
+    {% call em.paragraph() %}
+      Students who find small icons or a crowded Dock tricky can open any app by typing its name.
+      Multilingual learners can type an English word to see its definition. Memory hook: thumb on
+      Command, tap Space, and ask your Mac.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("8px 28px 40px") %}
+  {% call em.paragraph() %}
+    {{ em.combo("cmd space") }} and the clipboard shortcut are also on the
+    <a href="{{ sheet_png }}" style="color:{{ em.NAVY }};">Mac cheat sheet from Issue 1</a>,
+    in the Apps and windows section.
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}

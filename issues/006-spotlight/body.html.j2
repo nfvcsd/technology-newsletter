@@ -1,0 +1,433 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as ui %}
+{% set sheet = cheatsheets["macos-shortcuts"] %}
+{% set sheet_png = "cheatsheets/" ~ sheet.slug ~ ".png" %}
+
+{% block title %}{{ issue.title }} · {{ site.name }} #{{ issue.number }}{% endblock %}
+
+{% block masthead_meta %}
+<span class="masthead__issue">Issue {{ issue.number }} · {{ issue.published.strftime("%B %-d, %Y") }}</span>
+{% endblock %}
+
+{#
+  Typing effect: each letter is its own <span>, and each one gets a keyframe that
+  turns it on at its moment in the loop. `start` and `gap` are percentages of the
+  demo's --dur, and every letter turns off again at `hide`. Using opacity (and only
+  opacity) keeps every keyframe on the same property, so nothing fades by accident.
+#}
+{% macro typing_keyframes(demo, text, start, gap, hide) -%}
+{% for char in text %}
+{% set shown = start + loop.index0 * gap %}
+  @keyframes {{ demo }}-letter-{{ loop.index }} { 0%, {{ shown - 1 }}% { opacity: 0; } {{ shown }}%, {{ hide }}% { opacity: 1; } {{ hide + 1 }}%, 100% { opacity: 0; } }
+  .{{ demo }}-demo .typed span:nth-child({{ loop.index }}) { animation: {{ demo }}-letter-{{ loop.index }} var(--dur) infinite; }
+{% endfor %}
+{%- endmacro %}
+
+{% block head %}
+<style>
+  /* Demo CSS lives in each issue so building a new issue never changes an old one. */
+
+  /* ---- A tiny Mac desktop ---- */
+  .desk {
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--nfv-light-blue);
+  }
+  .menubar { position: absolute; inset: 0 0 auto; height: 24px; background: rgba(255, 255, 255, 0.85); }
+
+  /* ---- The Spotlight bar ---- */
+  .sl {
+    position: absolute;
+    left: 50%;
+    top: 52px;
+    width: min(80%, 440px);
+    transform: translateX(-50%);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 1px 2px rgba(5, 28, 44, 0.15), 0 10px 28px rgba(5, 28, 44, 0.2);
+    overflow: hidden;
+    z-index: 3;
+  }
+  .sl__field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 16px;
+    font-size: 1.25rem;
+  }
+  .sl__field svg { width: 20px; height: 20px; flex: none; }
+  .typed { white-space: nowrap; }
+  /* The results grow from zero height (grid rows 0fr to 1fr), so the bar is one line tall while
+     you type. The padding and border sit on .sl__list, inside the part that collapses. */
+  .sl__results { display: grid; grid-template-rows: 1fr; }
+  .sl__clip { min-height: 0; overflow: hidden; }
+  .sl__list { padding: 6px; border-top: 1px solid var(--nfv-cool-gray-2); }
+  .sl__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .sl__row small { margin-left: auto; font-size: 0.75rem; font-weight: 400; color: var(--nfv-cool-gray-9); }
+  /* The highlighted row is the one Return opens. Light Blue text is fine here: it sits on Navy. */
+  .sl__row--top { background: var(--nfv-navy); color: var(--nfv-white); }
+  .sl__row--top small { color: var(--nfv-light-blue); }
+  .sl__icon { width: 24px; height: 24px; flex: none; border-radius: 6px; background: var(--nfv-light-blue); }
+  .sl__icon--doc { border-radius: 3px; background: var(--nfv-white); border: 1px solid var(--nfv-cool-gray-4); }
+  .sl__icon--calc {
+    display: grid;
+    place-items: center;
+    background: var(--nfv-midnight);
+    color: var(--nfv-white);
+    font-weight: 800;
+  }
+  .sl__answer { font-size: 1.5rem; font-weight: 800; }
+
+  /* ---- The app that opens ---- */
+  .app {
+    position: absolute;
+    left: 12%;
+    top: 36px;
+    width: 76%;
+    height: calc(100% - 48px);
+    border-radius: 8px;
+    background: var(--nfv-white);
+    box-shadow: 0 1px 2px rgba(5, 28, 44, 0.15), 0 6px 18px rgba(5, 28, 44, 0.14);
+    overflow: hidden;
+  }
+  .app__bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--nfv-cool-gray-2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--nfv-cool-gray-9);
+  }
+  .app__bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--nfv-cool-gray-4); }
+  .app__bar span { margin-left: 6px; }
+  .app__body { display: grid; grid-template-columns: 18% 1fr; gap: 12px; padding: 12px; height: calc(100% - 30px); }
+  .app__thumbs { display: grid; gap: 8px; align-content: start; }
+  .app__thumbs i { display: block; height: 34px; border-radius: 3px; background: var(--nfv-cool-gray-2); }
+  .app__thumbs i:first-child { outline: 2px solid var(--nfv-navy); }
+  .app__slide { border-radius: 4px; background: var(--nfv-cool-gray-2); padding: 18% 10% 0; }
+  .app__slide i { display: block; height: 14px; width: 70%; border-radius: 3px; background: var(--nfv-navy); }
+  .app__slide i + i { margin-top: 10px; height: 8px; width: 45%; background: var(--nfv-cool-gray-4); }
+
+  .demo-keys { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; font-size: 1.4rem; }
+  .demo-keys .key { min-width: 2.2em; height: 2.2em; padding: 0 0.5em; }
+  .demo-keys .gap { width: 24px; }
+  span.press-launch, span.press-return { display: inline-flex; align-items: center; gap: 12px; }
+
+
+  /* ---- Demo 1: open an app (8 s loop) ----
+     Command-Space 8–14%, type "keyn" 20–35%, results 38%, Return 46–52%, app opens 56–60%. */
+  .open-demo { --dur: 8s; }
+  .open-demo .sl { animation: open-bar var(--dur) infinite; }
+  .open-demo .sl__results { animation: open-results var(--dur) infinite; }
+  .open-demo .app { animation: open-app var(--dur) infinite; }
+  .open-demo .press-launch .key { animation: open-press-launch var(--dur) infinite; }
+  .open-demo .press-return .key { animation: open-press-return var(--dur) infinite; }
+  .open-demo .steps li:nth-child(1) { animation: open-step-1 var(--dur) infinite; }
+  .open-demo .steps li:nth-child(2) { animation: open-step-2 var(--dur) infinite; }
+  .open-demo .steps li:nth-child(3) { animation: open-step-3 var(--dur) infinite; }
+{{ typing_keyframes("open", "keyn", start=20, gap=5, hide=55) }}
+
+  @keyframes open-bar { 0%, 13% { opacity: 0; } 15%, 55% { opacity: 1; } 57%, 100% { opacity: 0; } }
+  @keyframes open-results { 0%, 36% { opacity: 0; grid-template-rows: 0fr; } 38%, 55% { opacity: 1; grid-template-rows: 1fr; } 57%, 100% { opacity: 0; grid-template-rows: 0fr; } }
+  @keyframes open-app {
+    0%, 56% { opacity: 0; transform: scale(0.96); }
+    60%, 94% { opacity: 1; transform: scale(1); }
+    98%, 100% { opacity: 0; transform: scale(0.96); }
+  }
+  @keyframes open-press-launch {
+    0%, 7%, 15%, 100% { transform: none; background: var(--nfv-navy); color: var(--nfv-white); box-shadow: 0 0.12em 0 var(--nfv-midnight); }
+    8%, 14% { transform: translateY(0.12em); background: var(--nfv-light-blue); color: var(--nfv-midnight); box-shadow: 0 0 0 var(--nfv-midnight); }
+  }
+  @keyframes open-press-return {
+    0%, 45%, 53%, 100% { transform: none; background: var(--nfv-navy); color: var(--nfv-white); box-shadow: 0 0.12em 0 var(--nfv-midnight); }
+    46%, 52% { transform: translateY(0.12em); background: var(--nfv-light-blue); color: var(--nfv-midnight); box-shadow: 0 0 0 var(--nfv-midnight); }
+  }
+  @keyframes open-step-1 { 0%, 6%, 17%, 100% { background: var(--nfv-white); } 8%, 15% { background: var(--nfv-light-blue); } }
+  @keyframes open-step-2 { 0%, 17%, 42%, 100% { background: var(--nfv-white); } 19%, 40% { background: var(--nfv-light-blue); } }
+  @keyframes open-step-3 { 0%, 42%, 94%, 100% { background: var(--nfv-white); } 44%, 92% { background: var(--nfv-light-blue); } }
+
+  /* ---- Demo 2: quick math (7 s loop) ----
+     Command-Space 4–9%, type "41/50*100" 16–40%, answer 44%. */
+  .math-demo { --dur: 7s; }
+  .math-demo .sl { animation: math-bar var(--dur) infinite; }
+  .math-demo .sl__results { animation: math-results var(--dur) infinite; }
+  .math-demo .press-launch .key { animation: math-press-launch var(--dur) infinite; }
+  .math-demo .steps li:nth-child(1) { animation: math-step-1 var(--dur) infinite; }
+  .math-demo .steps li:nth-child(2) { animation: math-step-2 var(--dur) infinite; }
+  .math-demo .steps li:nth-child(3) { animation: math-step-3 var(--dur) infinite; }
+{{ typing_keyframes("math", "41/50*100", start=16, gap=3, hide=95) }}
+
+  @keyframes math-bar { 0%, 7% { opacity: 0; } 9%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes math-results { 0%, 42% { opacity: 0; grid-template-rows: 0fr; } 44%, 95% { opacity: 1; grid-template-rows: 1fr; } 97%, 100% { opacity: 0; grid-template-rows: 0fr; } }
+  @keyframes math-press-launch {
+    0%, 3%, 10%, 100% { transform: none; background: var(--nfv-navy); color: var(--nfv-white); box-shadow: 0 0.12em 0 var(--nfv-midnight); }
+    4%, 9% { transform: translateY(0.12em); background: var(--nfv-light-blue); color: var(--nfv-midnight); box-shadow: 0 0 0 var(--nfv-midnight); }
+  }
+  @keyframes math-step-1 { 0%, 1%, 13%, 100% { background: var(--nfv-white); } 3%, 11% { background: var(--nfv-light-blue); } }
+  @keyframes math-step-2 { 0%, 13%, 42%, 100% { background: var(--nfv-white); } 15%, 40% { background: var(--nfv-light-blue); } }
+  @keyframes math-step-3 { 0%, 42%, 94%, 100% { background: var(--nfv-white); } 44%, 92% { background: var(--nfv-light-blue); } }
+
+  /* Four cards: two rows of two, instead of three and one left over. */
+  .cards--pairs { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+  .type-list { margin: 24px 0 0; padding-left: 1.2em; }
+  .type-list li { margin: 8px 0; }
+  .type-list code { font-family: inherit; font-weight: 700; color: var(--nfv-navy); white-space: nowrap; }
+
+  /* ---- Pause button and reduced motion: show Spotlight with its results ---- */
+  .motion-paused .demo *,
+  .motion-paused .demo *::before { animation-play-state: paused !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo *, .demo *::before { animation: none !important; }
+    .demo__toolbar, .app { display: none; }
+    .sl, .sl__results, .typed span { opacity: 1; }
+  }
+
+  @media (max-width: 600px) {
+    .desk { height: 240px; }
+    .sl { top: 40px; width: 88%; }
+    .sl__field { min-height: 44px; font-size: 1.05rem; }
+    .demo-keys { font-size: 1.1rem; gap: 8px; }
+  }
+</style>
+{% endblock %}
+
+{% macro magnifier() -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="#6D6E71" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+{%- endmacro %}
+
+{% macro typed(text) -%}
+<span class="typed">{% for char in text %}<span>{{ char }}</span>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro pause_button() -%}
+<div class="demo__toolbar"><button type="button" class="motion-toggle" aria-pressed="false">Pause animations</button></div>
+{%- endmacro %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+<section class="block" style="padding-top: 24px;">
+  <span class="kicker">Issue {{ issue.number }} · This week's skill</span>
+  {{ ui.headline("Just type it.", "Spotlight finds the rest.", tag="h1", class_="display") }}
+  <p class="lede">
+    Press {{ ui.combo("cmd space") }} and start typing. Spotlight opens apps, finds files, and does
+    quick math from one search bar, so your hands never leave the keyboard. It works on every Mac we
+    support.
+  </p>
+  <hr class="rule">
+</section>
+
+{# ------------------------------------------------------------- Open apps #}
+<section class="block">
+  {{ ui.headline("Open anything.", "In three keystrokes.") }}
+  <p>
+    Press {{ ui.combo("cmd space") }} to open Spotlight. Type the first few letters of an app's name.
+    When the app is highlighted at the top of the list, press {{ ui.combo("return") }} to open it.
+  </p>
+
+  <figure class="demo open-demo" data-gif="open-an-app" data-gif-seconds="8" data-gif-start="0.45">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="desk" aria-hidden="true">
+        <div class="menubar"></div>
+        <div class="app">
+          <div class="app__bar"><i></i><i></i><i></i><span>Keynote</span></div>
+          <div class="app__body">
+            <div class="app__thumbs"><i></i><i></i><i></i></div>
+            <div class="app__slide"><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="sl">
+          <div class="sl__field">{{ magnifier() }}{{ typed("keyn") }}</div>
+          <div class="sl__results"><div class="sl__clip"><div class="sl__list">
+            <div class="sl__row sl__row--top"><span class="sl__icon"></span>Keynote<small>Application</small></div>
+            <div class="sl__row"><span class="sl__icon sl__icon--doc"></span>Keynote tips.pdf<small>Document</small></div>
+          </div></div></div>
+        </div>
+      </div>
+      <div class="demo-keys" aria-hidden="true">
+        <span class="press-launch">
+          {{ ui.keycap(parse_combo("cmd")[0], show_name=true) }}
+          {{ ui.keycap(parse_combo("space")[0]) }}
+        </span>
+        <span class="gap"></span>
+        <span class="press-return">{{ ui.keycap(parse_combo("return")[0]) }}</span>
+      </div>
+      <ol class="steps">
+        <li><span>Press {{ ui.combo("cmd space") }}</span></li>
+        <li><span>Type the first few letters</span></li>
+        <li><span>Press {{ ui.combo("return") }} to open it</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      The top result isn't the one you want? Press the down arrow to move to it before you press
+      Return.
+    </figcaption>
+  </figure>
+</section>
+
+{# ------------------------------------------------------------------ Math #}
+<section class="block">
+  {{ ui.headline("Do the math.", "Right in the search bar.") }}
+  <p>
+    Type a math problem and the answer shows up as you type. There's no need to open Calculator. Use
+    <b>*</b> to multiply and <b>/</b> to divide.
+  </p>
+
+  <figure class="demo math-demo" data-gif="quick-math" data-gif-seconds="7" data-gif-start="0.7">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="desk" aria-hidden="true">
+        <div class="menubar"></div>
+        <div class="sl">
+          <div class="sl__field">{{ magnifier() }}{{ typed("41/50*100") }}</div>
+          <div class="sl__results"><div class="sl__clip"><div class="sl__list">
+            <div class="sl__row sl__row--top"><span class="sl__icon sl__icon--calc">=</span><span class="sl__answer">82</span><small>Calculator</small></div>
+          </div></div></div>
+        </div>
+      </div>
+      <div class="demo-keys press-launch" aria-hidden="true">
+        {{ ui.keycap(parse_combo("cmd")[0], show_name=true) }}
+        {{ ui.keycap(parse_combo("space")[0]) }}
+      </div>
+      <ol class="steps">
+        <li><span>Press {{ ui.combo("cmd space") }}</span></li>
+        <li><span>Type a math problem</span></li>
+        <li><span>Read the answer right there</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      41 out of 50, times 100, is a score of 82 percent.
+    </figcaption>
+  </figure>
+
+  <p>A few more things to try:</p>
+  <ul class="type-list">
+    <li><code>5 miles in km</code> or <code>32°F in C</code> converts units.</li>
+    <li>A word such as <code>photosynthesis</code> shows its dictionary definition.</li>
+    <li>Part of a file's name, or a word inside it, finds the document.</li>
+  </ul>
+</section>
+
+{# ---------------------------------------------------------------- Cards #}
+<section class="block">
+  {{ ui.headline("Found it.", "Now what?") }}
+  <ul class="cards cards--pairs">
+    <li class="card">
+      {{ ui.combos("cmd space") }}
+      <h3>Open or close</h3>
+      <p>Opens Spotlight. Press it again to close Spotlight.</p>
+    </li>
+    <li class="card">
+      {{ ui.combos("return") }}
+      <h3>Open the result</h3>
+      <p>Opens whichever line is highlighted. Arrow keys move the highlight.</p>
+    </li>
+    <li class="card">
+      {{ ui.combos("space") }}
+      <h3>Peek inside</h3>
+      <p>Shows a quick preview of a document, PDF, or picture without opening it.</p>
+    </li>
+    <li class="card">
+      {{ ui.combos("cmd R") }}
+      <h3>Show in Finder</h3>
+      <p>Opens the folder where the file is saved.</p>
+    </li>
+  </ul>
+
+  <aside class="callout">
+    <span class="kicker">New on your Mac · macOS Tahoe 26 and later</span>
+    <h3>Jump straight to apps, files, actions, or your clipboard</h3>
+    <p>
+      After you press {{ ui.combo("cmd space") }}, press {{ ui.combo("cmd 1") }} for apps,
+      {{ ui.combo("cmd 2") }} for files, {{ ui.combo("cmd 3") }} for actions, or
+      {{ ui.combo("cmd 4") }} for things you copied earlier. Actions do small jobs without opening an
+      app, such as setting a timer or making a reminder. Click <b>Add quick keys</b> next to an action
+      to give it a short code you can type.
+    </p>
+    <p>
+      On macOS 27, the bar says <b>Search or Ask</b>. If Siri AI is turned on, a Siri suggestion can
+      appear at the top of the list, so check which line is highlighted before you press Return.
+    </p>
+  </aside>
+
+  <aside class="callout">
+    <span class="kicker">Before you share</span>
+    <h3>Search before you project</h3>
+    <p>
+      Spotlight shows file names as you type. On Tahoe 26 and later, {{ ui.combo("cmd 4") }} also lists
+      things you copied, which could include a grade or a student's name. Do your searching before you
+      share your screen. To shorten how long copied items are kept, or turn clipboard history off, open
+      <b>System Settings → Spotlight</b> (macOS 26.1 and later).
+    </p>
+  </aside>
+
+  <div class="two-up">
+    <aside class="callout">
+      <span class="kicker">Try it this week</span>
+      <h3>One day, no Dock</h3>
+      <p>
+        For one whole day, open every app with {{ ui.combo("cmd space") }}. Type two or three letters
+        and press Return. By the afternoon it will feel faster than reaching for the mouse.
+      </p>
+    </aside>
+    <aside class="callout">
+      <span class="kicker">Classroom corner</span>
+      <h3>Find it by name</h3>
+      <div class="key-row">
+        {% for word, spanish in [("Search", "Buscar"), ("Type", "Escribir"), ("Open", "Abrir")] %}
+        <figure>
+          <figcaption>{{ word }}<span lang="es">{{ spanish }}</span></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <p>
+        Students who find small icons or a crowded Dock tricky can open any app by typing its name.
+        Multilingual learners can type an English word to see its definition. Memory hook: thumb on
+        Command, tap Space, and ask your Mac.
+      </p>
+    </aside>
+  </div>
+
+  <p>
+    {{ ui.combo("cmd space") }} and the clipboard shortcut are also on the
+    <a href="{{ sheet_png }}">Mac cheat sheet from Issue 1</a>, in the Apps and windows section.
+  </p>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Pause / play every demo on the page (WCAG 2.2.2: moving content can be paused).
+  const motionToggles = document.querySelectorAll(".motion-toggle");
+  function setMotionPaused(paused) {
+    document.body.classList.toggle("motion-paused", paused);
+    motionToggles.forEach((button) => {
+      button.setAttribute("aria-pressed", String(paused));
+      button.textContent = paused ? "Play animations" : "Pause animations";
+    });
+  }
+  motionToggles.forEach((button) =>
+    button.addEventListener("click", () =>
+      setMotionPaused(!document.body.classList.contains("motion-paused"))
+    )
+  );
+</script>
+{% endblock %}
