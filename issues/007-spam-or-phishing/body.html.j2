@@ -1,0 +1,431 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as ui %}
+
+{% block title %}{{ issue.title }} · {{ site.name }} #{{ issue.number }}{% endblock %}
+
+{% block masthead_meta %}
+<span class="masthead__issue">Issue {{ issue.number }} · {{ issue.published.strftime("%B %-d, %Y") }}</span>
+{% endblock %}
+
+{% block head %}
+<style>
+  /* Demo CSS lives in each issue so building a new issue never changes an old one. */
+
+  /* ---- A tiny browser window showing one email ---- */
+  .browser {
+    position: relative;
+    height: 320px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--nfv-white);
+    box-shadow: 0 0 0 1px var(--nfv-cool-gray-4);
+  }
+  .browser__bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 12px;
+    background: var(--nfv-cool-gray-2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--nfv-cool-gray-9);
+  }
+  .browser__bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--nfv-cool-gray-4); }
+  .browser__bar span { margin-left: 8px; }
+
+  .msg { padding: 18px 22px; }
+  .msg__subject { margin: 0 0 14px; font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+  .msg__from { display: flex; align-items: center; gap: 10px; font-size: 0.875rem; }
+  .msg__avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--nfv-navy); }
+  .msg__name { font-weight: 700; }
+  .msg__tools { display: flex; gap: 6px; margin-left: auto; }
+  .msg__body { margin: 14px 0 0 40px; font-size: 0.875rem; line-height: 1.5; }
+  .msg__body p { margin: 0 0 12px; }
+
+  /* Pointers and highlights hang off the text they act on, so layout changes can't move them. */
+  .target { position: relative; display: inline-block; white-space: nowrap; border-radius: 4px; padding: 1px 4px; }
+  .addr { color: var(--nfv-cool-gray-9); }
+  .fake-button {
+    position: relative;
+    display: inline-block;
+    padding: 7px 16px;
+    border-radius: 6px;
+    background: var(--nfv-navy);
+    color: var(--nfv-white);
+    font-weight: 700;
+  }
+  .pointer { position: absolute; width: 22px; height: 22px; pointer-events: none; z-index: 2; }
+
+  /* What the browser shows in its bottom-left corner when the pointer rests on a link. */
+  .status {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    padding: 5px 12px;
+    border-top-right-radius: 6px;
+    background: var(--nfv-white);
+    box-shadow: 0 0 0 2px var(--nfv-navy);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  .status b { color: var(--nfv-navy); }
+
+  /* The More button (three dots) and its menu. */
+  .icon-button {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--nfv-white);
+    box-shadow: 0 0 0 1px var(--nfv-cool-gray-2);
+    font-size: 0.875rem;
+    color: var(--nfv-cool-gray-9);
+  }
+  .dots { display: grid; gap: 2px; }
+  .dots i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--nfv-cool-gray-9); }
+  .menu {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    width: 190px;
+    padding: 6px 0;
+    border-radius: 6px;
+    background: var(--nfv-white);
+    box-shadow: 0 1px 2px rgba(5, 28, 44, 0.2), 0 8px 24px rgba(5, 28, 44, 0.2);
+    font-size: 0.8125rem;
+    color: var(--nfv-black);
+    text-align: left;
+    z-index: 3;
+  }
+  .menu li { list-style: none; padding: 6px 14px; }
+  .menu li .target { padding: 1px 0; }
+  .menu .report { margin: 0 6px; padding: 6px 8px; border-radius: 4px; }
+
+  .demo-note { margin: 0; }
+
+  /* ---- Demo 1: check before you click (9 s loop) ----
+     Sender address 8–30%, pointer moves to the button 32%, real address shows 46–92%. */
+  .check-demo { --dur: 9s; }
+  .check-demo .addr .pointer { left: 60%; top: 70%; animation: check-pointer-addr var(--dur) infinite; }
+  .check-demo .fake-button .pointer { left: 55%; top: 60%; animation: check-pointer-link var(--dur) infinite; }
+  .check-demo .addr { animation: check-addr var(--dur) infinite; }
+  .check-demo .status { animation: check-status var(--dur) infinite; }
+  .check-demo .steps li:nth-child(1) { animation: check-step-1 var(--dur) infinite; }
+  .check-demo .steps li:nth-child(2) { animation: check-step-2 var(--dur) infinite; }
+  .check-demo .steps li:nth-child(3) { animation: check-step-3 var(--dur) infinite; }
+
+  @keyframes check-pointer-addr {
+    0%, 6% { opacity: 0; transform: translate(40px, 30px); }
+    14%, 29% { opacity: 1; transform: translate(0, 0); }
+    32%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes check-pointer-link {
+    0%, 32% { opacity: 0; transform: translate(-60px, -40px); }
+    42%, 92% { opacity: 1; transform: translate(0, 0); }
+    96%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes check-addr {
+    0%, 15% { background: transparent; color: var(--nfv-cool-gray-9); }
+    18%, 94% { background: var(--nfv-light-blue); color: var(--nfv-black); }
+    97%, 100% { background: transparent; color: var(--nfv-cool-gray-9); }
+  }
+  @keyframes check-status {
+    0%, 43% { opacity: 0; transform: translateY(100%); }
+    46%, 94% { opacity: 1; transform: translateY(0); }
+    97%, 100% { opacity: 0; transform: translateY(100%); }
+  }
+  @keyframes check-step-1 { 0%, 6%, 31%, 100% { background: var(--nfv-white); } 8%, 29% { background: var(--nfv-light-blue); } }
+  @keyframes check-step-2 { 0%, 31%, 44%, 100% { background: var(--nfv-white); } 33%, 42% { background: var(--nfv-light-blue); } }
+  @keyframes check-step-3 { 0%, 44%, 94%, 100% { background: var(--nfv-white); } 46%, 92% { background: var(--nfv-light-blue); } }
+
+  /* ---- Demo 2: report phishing (8 s loop) ----
+     Click More 22–26%, menu 27–66%, Report phishing highlighted 41–64%, message leaves 68–92%. */
+  .report-demo { --dur: 8s; }
+  .report-demo .icon-button--more .pointer { left: 55%; top: 55%; animation: report-pointer-more var(--dur) infinite; }
+  .report-demo .report .pointer { left: 60%; top: 60%; animation: report-pointer-item var(--dur) infinite; }
+  .report-demo .icon-button--more { animation: report-more var(--dur) infinite; }
+  .report-demo .menu { animation: report-menu var(--dur) infinite; }
+  .report-demo .report { animation: report-item var(--dur) infinite; }
+  .report-demo .msg { animation: report-msg var(--dur) infinite; }
+  .report-demo .steps li:nth-child(1) { animation: report-step-1 var(--dur) infinite; }
+  .report-demo .steps li:nth-child(2) { animation: report-step-2 var(--dur) infinite; }
+  .report-demo .steps li:nth-child(3) { animation: report-step-3 var(--dur) infinite; }
+
+  @keyframes report-pointer-more {
+    0%, 4% { opacity: 0; transform: translate(-50px, 40px); }
+    14%, 29% { opacity: 1; transform: translate(0, 0); }
+    32%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes report-pointer-item {
+    0%, 31% { opacity: 0; transform: translate(10px, -50px); }
+    39%, 64% { opacity: 1; transform: translate(0, 0); }
+    67%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes report-more {
+    0%, 21%, 27%, 100% { background: var(--nfv-white); }
+    22%, 26% { background: var(--nfv-light-blue); }
+  }
+  @keyframes report-menu { 0%, 25% { opacity: 0; } 27%, 66% { opacity: 1; } 68%, 100% { opacity: 0; } }
+  @keyframes report-item {
+    0%, 39%, 66%, 100% { background: transparent; color: var(--nfv-black); }
+    41%, 64% { background: var(--nfv-navy); color: var(--nfv-white); }
+  }
+  @keyframes report-msg { 0%, 67% { opacity: 1; } 72%, 92% { opacity: 0.15; } 96%, 100% { opacity: 1; } }
+  @keyframes report-step-1 { 0%, 1%, 17%, 100% { background: var(--nfv-white); } 3%, 15% { background: var(--nfv-light-blue); } }
+  @keyframes report-step-2 { 0%, 17%, 31%, 100% { background: var(--nfv-white); } 19%, 29% { background: var(--nfv-light-blue); } }
+  @keyframes report-step-3 { 0%, 31%, 94%, 100% { background: var(--nfv-white); } 33%, 92% { background: var(--nfv-light-blue); } }
+
+  /* Two cards per row instead of three, so pairs read as pairs. */
+  .cards--pairs { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .difference h3 { margin-top: 0; }
+  .difference .card p + p { margin-top: 10px; }
+
+  /* ---- Pause button and reduced motion: show each demo's finished state ---- */
+  .motion-paused .demo *,
+  .motion-paused .demo *::before { animation-play-state: paused !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo *, .demo *::before { animation: none !important; }
+    .demo__toolbar, .pointer { display: none; }
+    .check-demo .addr { background: var(--nfv-light-blue); color: var(--nfv-black); }
+    .check-demo .status, .report-demo .menu { opacity: 1; }
+    .report-demo .report { background: var(--nfv-navy); color: var(--nfv-white); }
+  }
+
+  @media (max-width: 600px) {
+    .browser { height: 360px; }
+    .msg { padding: 14px; }
+    .msg__body { margin-left: 0; }
+    /* On a phone the address fills the row, so the Reply and More buttons move to the top corner. */
+    .msg { position: relative; }
+    .msg__tools { position: absolute; top: 12px; right: 12px; }
+    .report-demo .msg__subject { padding-right: 72px; }
+    .status { font-size: 0.6875rem; }
+  }
+</style>
+{% endblock %}
+
+{% macro pointer() -%}
+<svg class="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.6-4.3 3 6.6 3-1.4-3-6.4h6.3z" fill="#231F20" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{% macro pause_button() -%}
+<div class="demo__toolbar"><button type="button" class="motion-toggle" aria-pressed="false">Pause animations</button></div>
+{%- endmacro %}
+
+{# The same pretend phishing email appears in both demos. The addresses use example.com,
+   a domain reserved for examples, so nobody can register them. #}
+{% macro fake_email(with_menu=false) -%}
+<div class="msg">
+  <p class="msg__subject">Action needed: confirm your direct deposit today</p>
+  <div class="msg__from">
+    <span class="msg__avatar"></span>
+    <span><span class="msg__name">NFV Payroll</span><br>
+      <span class="target addr">payroll@nfv-staff.example.com{% if not with_menu %}{{ pointer() }}{% endif %}</span></span>
+    {% if with_menu %}
+    <span class="msg__tools">
+      <span class="icon-button">↩</span>
+      <span class="icon-button icon-button--more">
+        <span class="dots"><i></i><i></i><i></i></span>{{ pointer() }}
+        <ul class="menu">
+          <li>Forward</li>
+          <li>Block “NFV Payroll”</li>
+          <li>Report spam</li>
+          <li class="report"><span class="target">Report phishing{{ pointer() }}</span></li>
+          <li>Show original</li>
+        </ul>
+      </span>
+    </span>
+    {% endif %}
+  </div>
+  <div class="msg__body">
+    <p>Your December paycheck is on hold. Sign in by 3:00 PM to keep it on schedule.</p>
+    <span class="fake-button">Confirm now{% if not with_menu %}{{ pointer() }}{% endif %}</span>
+  </div>
+</div>
+{%- endmacro %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+<section class="block" style="padding-top: 24px;">
+  <span class="kicker">Issue {{ issue.number }} · This week's skill</span>
+  {{ ui.headline("Spam is junk.", "Phishing is a trap.", tag="h1", class_="display") }}
+  <p class="lede">
+    Both show up in your inbox uninvited. Spam wastes your time. Phishing tries to trick you into
+    giving away a password, money, or access. Here's how to tell them apart and report each one.
+  </p>
+  <hr class="rule">
+</section>
+
+{# -------------------------------------------------------- The difference #}
+<section class="block">
+  {{ ui.headline("Know the difference.", "It changes what you do next.") }}
+  <ul class="cards cards--pairs difference">
+    <li class="card">
+      <h3>Spam</h3>
+      <p>
+        Unwanted mail sent to lots of people at once: ads, sales, and newsletters you never signed
+        up for. It's annoying, and it isn't pretending to be anyone you know.
+      </p>
+      <p><b>What to do:</b> select it and click <b>Report spam</b> at the top. Gmail learns from
+        every report.</p>
+    </li>
+    <li class="card">
+      <h3>Phishing</h3>
+      <p>
+        A message dressed up to look like it came from someone you trust, such as payroll, your
+        principal, Google, or a coworker sharing a file. It wants you to click, sign in, pay, or
+        reply with private information.
+      </p>
+      <p><b>What to do:</b> open it, click <b>More</b> (the three dots) next to Reply, and click
+        <b>Report phishing</b>.</p>
+    </li>
+  </ul>
+</section>
+
+{# ------------------------------------------------- Check before you click #}
+<section class="block">
+  {{ ui.headline("Check before you click.", "Two looks, five seconds.") }}
+  <p>
+    Phishing works by looking familiar. Before you click, check who really sent the message and where
+    the link really goes. Rest the pointer on a link without clicking, and your browser shows the
+    real address in the bottom-left corner.
+  </p>
+
+  <figure class="demo check-demo" data-gif="check-the-link" data-gif-seconds="9" data-gif-start="0.7">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="browser" aria-hidden="true">
+        <div class="browser__bar"><i></i><i></i><i></i><span>Inbox</span></div>
+        {{ fake_email() }}
+        <div class="status">https://<b>nfv-login.example.com</b>/payroll</div>
+      </div>
+      <ol class="steps">
+        <li><span>Read the sender's address</span></li>
+        <li><span>Point at the link. Don't click.</span></li>
+        <li><span>Read the real address in the corner</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      District mail comes from addresses ending in @nfv.k12.ia.us. This one doesn't, and neither does
+      the link.
+    </figcaption>
+  </figure>
+</section>
+
+{# ------------------------------------------------------------- The signs #}
+<section class="block">
+  {{ ui.headline("Spot the signs.", "One is enough to stop and check.") }}
+  <ul class="cards cards--pairs">
+    <li class="card">
+      <h3>It's in a hurry</h3>
+      <p>"Today." "In the next hour." "Your account will be closed." Pressure is there to make you
+        skip the checking.</p>
+    </li>
+    <li class="card">
+      <h3>The name and address don't match</h3>
+      <p>The name says NFV Payroll or your principal, but the address after it is a stranger's.</p>
+    </li>
+    <li class="card">
+      <h3>The link goes somewhere else</h3>
+      <p>The button says one thing, and the address in the corner says another.</p>
+    </li>
+    <li class="card">
+      <h3>It asks for something odd</h3>
+      <p>Your password, bank details, or gift cards for a "quick favor." Real district staff will
+        never ask for your password by email.</p>
+    </li>
+  </ul>
+</section>
+
+{# -------------------------------------------------------------- Report it #}
+<section class="block">
+  {{ ui.headline("Report it.", "Three clicks protect everyone.") }}
+  <p>
+    Report phishing sends the message to Google, and it can alert our district's Google admin too.
+    That helps us spot the same message in other inboxes and clear it out.
+  </p>
+
+  <figure class="demo report-demo" data-gif="report-phishing" data-gif-seconds="8" data-gif-start="0.55">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="browser" aria-hidden="true">
+        <div class="browser__bar"><i></i><i></i><i></i><span>Inbox</span></div>
+        {{ fake_email(with_menu=true) }}
+      </div>
+      <ol class="steps">
+        <li><span>Open the message</span></li>
+        <li><span>Click More (the three dots) next to Reply</span></li>
+        <li><span>Click Report phishing</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      Real mail landed in Spam by mistake? Click <b>More</b> in Gmail's left menu, then <b>Spam</b>.
+      Select the message and click <b>Not spam</b>.
+    </figcaption>
+  </figure>
+
+  <aside class="callout">
+    <span class="kicker">If you already clicked</span>
+    <h3>Tell us right away</h3>
+    <p>
+      It happens to careful people. If you typed your password, change it right away. Then email
+      the Technology Department at <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a>.
+      Let us know even if you only clicked. The sooner we know, the easier it is to fix.
+    </p>
+  </aside>
+
+  <div class="two-up">
+    <aside class="callout">
+      <span class="kicker">Try it this week</span>
+      <h3>Hover first</h3>
+      <p>
+        For every link in your email this week, rest the pointer on it first and read the address in
+        the bottom-left corner. After a few days, the mismatches jump out at you.
+      </p>
+    </aside>
+    <aside class="callout">
+      <span class="kicker">Classroom corner</span>
+      <h3>Junk or a trap?</h3>
+      <div class="key-row">
+        {% for word, spanish in [("Spam", "Correo no deseado"), ("Phishing", "Suplantación de identidad"), ("Link", "Enlace"), ("Password", "Contraseña")] %}
+        <figure>
+          <figcaption>{{ word }}<span lang="es">{{ spanish }}</span></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <p>
+        Memory hook: phishing sounds like fishing. The email is the bait, and your password is the
+        catch. Students can sort a few teacher-made sample emails into "junk" and "trap" with a
+        partner, using a picture checklist (a clock for hurry, a mask for a pretend sender) and the
+        sentence frame "I think this is ___ because ___." This fits Iowa Computer Science standard
+        1B-NI-05 (grades 3–5): discuss real-world cybersecurity problems and how personal information can be
+        protected.
+      </p>
+    </aside>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Pause / play every demo on the page (WCAG 2.2.2: moving content can be paused).
+  const motionToggles = document.querySelectorAll(".motion-toggle");
+  function setMotionPaused(paused) {
+    document.body.classList.toggle("motion-paused", paused);
+    motionToggles.forEach((button) => {
+      button.setAttribute("aria-pressed", String(paused));
+      button.textContent = paused ? "Play animations" : "Pause animations";
+    });
+  }
+  motionToggles.forEach((button) =>
+    button.addEventListener("click", () =>
+      setMotionPaused(!document.body.classList.contains("motion-paused"))
+    )
+  );
+</script>
+{% endblock %}
