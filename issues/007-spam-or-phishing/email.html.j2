@@ -1,0 +1,121 @@
+{% extends "email_base.html.j2" %}
+{% import "email_macros.html.j2" as em %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+{% call em.row("28px 28px 8px") %}
+  {{ em.kicker("Issue " ~ issue.number ~ " · This week's skill") }}
+  {{ em.headline("Spam is junk.", "Phishing is a trap.", size=28) }}
+  {% call em.paragraph() %}
+    Both show up in your inbox uninvited. Spam wastes your time. Phishing tries to trick you into
+    giving away a password, money, or access. Here's how to tell them apart and report each one.
+  {% endcall %}
+  {{ em.rule() }}
+{% endcall %}
+
+{# -------------------------------------------------------- The difference #}
+{% call em.row("28px 28px 32px") %}
+  {{ em.headline("Know the difference.", "It changes what you do next.") }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.item("Spam") %}
+      Unwanted mail sent to lots of people at once: ads, sales, and newsletters you never signed up
+      for. It's annoying, and it isn't pretending to be anyone you know.<br><br>
+      <strong>What to do:</strong> select it and click <strong>Report spam</strong> at the top.
+      Gmail learns from every report.
+    {% endcall %}
+    {% call em.item("Phishing") %}
+      A message dressed up to look like it came from someone you trust, such as payroll, your
+      principal, Google, or a coworker sharing a file. It wants you to click, sign in, pay, or reply
+      with private information.<br><br>
+      <strong>What to do:</strong> open it, click <strong>More</strong> (the three dots) next to
+      Reply, and click <strong>Report phishing</strong>.
+    {% endcall %}
+  </table>
+{% endcall %}
+
+{# ------------------------------------------------- Check before you click #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Check before you click.", "Two looks, five seconds.") }}
+  {% call em.paragraph() %}
+    Phishing works by looking familiar. Before you click, check who really sent the message and
+    where the link really goes. Rest the pointer on a link without clicking, and your browser shows
+    the real address in the bottom-left corner.
+  {% endcall %}
+  {{ em.image(absolute(gifs["check-the-link"]), "Animation: a pretend email from NFV Payroll asks you to confirm your direct deposit. The sender's address, payroll@nfv-staff.example.com, is highlighted. Then the pointer rests on the Confirm now button, and the corner of the browser shows the link really goes to nfv-login.example.com.", href=absolute(issue.filename)) }}
+  {{ em.steps(["Read the sender's address", "Point at the link. Don't click.", "Read the real address in the corner"]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    District mail comes from addresses ending in @nfv.k12.ia.us. This one doesn't, and neither does
+    the link.
+  {% endcall %}
+{% endcall %}
+
+{# ------------------------------------------------------------- The signs #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Spot the signs.", "One is enough to stop and check.") }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.item("It's in a hurry") %}"Today." "In the next hour." "Your account will be closed." Pressure is there to make you skip the checking.{% endcall %}
+    {% call em.item("The name and address don't match") %}The name says NFV Payroll or your principal, but the address after it is a stranger's.{% endcall %}
+    {% call em.item("The link goes somewhere else") %}The button says one thing, and the address in the corner says another.{% endcall %}
+    {% call em.item("It asks for something odd") %}Your password, bank details, or gift cards for a "quick favor." Real district staff will never ask for your password by email.{% endcall %}
+  </table>
+{% endcall %}
+
+{# -------------------------------------------------------------- Report it #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Report it.", "Three clicks protect everyone.") }}
+  {% call em.paragraph() %}
+    Report phishing sends the message to Google, and it can alert our district's Google admin too.
+    That helps us spot the same message in other inboxes and clear it out.
+  {% endcall %}
+  {{ em.image(absolute(gifs["report-phishing"]), "Animation: in the open email, the pointer clicks the More button (three dots) next to Reply. A menu opens, and the pointer clicks Report phishing.", href=absolute(issue.filename)) }}
+  {{ em.steps(["Open the message", "Click More (the three dots) next to Reply", "Click Report phishing"]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    Real mail landed in Spam by mistake? Click <strong>More</strong> in Gmail's left menu, then
+    <strong>Spam</strong>. Select the message and click <strong>Not spam</strong>.
+  {% endcall %}
+{% endcall %}
+
+{# ------------------------------------------------------------ Callouts #}
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("If you already clicked", "Tell us right away") %}
+    {% call em.paragraph() %}
+      It happens to careful people. If you typed your password, change it right away. Then email
+      the Technology Department at
+      <a href="mailto:{{ site.contact_email }}" style="color:{{ em.NAVY }};">{{ site.contact_email }}</a>.
+      Let us know even if you only clicked. The sooner we know, the easier it is to fix.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Try it this week", "Hover first") %}
+    {% call em.paragraph() %}
+      For every link in your email this week, rest the pointer on it first and read the address in
+      the bottom-left corner. After a few days, the mismatches jump out at you.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 40px") %}
+  {% call em.callout("Classroom corner", "Junk or a trap?") %}
+    {% call em.paragraph() %}
+      Spam <span lang="es" style="color:{{ em.GRAY_9 }};">(correo no deseado)</span> &nbsp;·&nbsp;
+      Phishing <span lang="es" style="color:{{ em.GRAY_9 }};">(suplantación de identidad)</span> &nbsp;·&nbsp;
+      Link <span lang="es" style="color:{{ em.GRAY_9 }};">(enlace)</span> &nbsp;·&nbsp;
+      Password <span lang="es" style="color:{{ em.GRAY_9 }};">(contraseña)</span>
+    {% endcall %}
+    {% call em.paragraph() %}
+      Memory hook: phishing sounds like fishing. The email is the bait, and your password is the
+      catch. Students can sort a few teacher-made sample emails into "junk" and "trap" with a
+      partner, using a picture checklist (a clock for hurry, a mask for a pretend sender) and the
+      sentence frame "I think this is ___ because ___." This fits Iowa Computer Science standard
+      1B-NI-05 (grades 3–5): discuss real-world cybersecurity problems and how personal information
+      can be protected.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}
