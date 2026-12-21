@@ -1,0 +1,478 @@
+{% extends "base.html.j2" %}
+{% import "macros.html.j2" as ui %}
+
+{% block title %}{{ issue.title }} · {{ site.name }} #{{ issue.number }}{% endblock %}
+
+{% block masthead_meta %}
+<span class="masthead__issue">Issue {{ issue.number }} · {{ issue.published.strftime("%B %-d, %Y") }}</span>
+{% endblock %}
+
+{% block head %}
+<style>
+  /* Demo CSS lives in each issue so building a new issue never changes an old one. */
+
+  /* ---- A tiny browser window showing Gmail ---- */
+  .browser {
+    position: relative;
+    height: 340px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--nfv-white);
+    box-shadow: 0 0 0 1px var(--nfv-cool-gray-4);
+    font-size: 0.8125rem;
+  }
+  .browser__bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 12px;
+    background: var(--nfv-cool-gray-2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: var(--nfv-cool-gray-9);
+  }
+  .browser__bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--nfv-cool-gray-4); }
+  .browser__bar span { margin-left: 8px; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--nfv-cool-gray-2); }
+  .topbar__search { flex: 1; height: 26px; border-radius: 13px; background: var(--nfv-cool-gray-2); }
+  .gear { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
+  .gear svg { width: 20px; height: 20px; }
+  .avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--nfv-navy); }
+
+  /* Inbox rows, shown behind the settings until the settings page opens. */
+  .inbox { padding: 6px 14px; }
+  .inbox i { display: block; height: 10px; margin: 14px 0; border-radius: 3px; background: var(--nfv-cool-gray-2); }
+  .inbox i:nth-child(2n) { width: 80%; }
+
+  /* Pointers and highlights hang off the text they act on, so layout changes can't move them. */
+  .target { position: relative; display: inline-block; white-space: nowrap; border-radius: 4px; }
+  .pointer { position: absolute; width: 22px; height: 22px; pointer-events: none; z-index: 5; }
+
+  .quick {
+    position: absolute;
+    top: 82px;
+    right: 12px;
+    width: 220px;
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--nfv-white);
+    box-shadow: 0 1px 2px rgba(5, 28, 44, 0.2), 0 8px 24px rgba(5, 28, 44, 0.2);
+    z-index: 3;
+  }
+  .quick__title { margin: 0 0 10px; font-weight: 700; }
+  .outline-button {
+    position: relative;
+    display: block;
+    padding: 6px 0;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px var(--nfv-cool-gray-4);
+    text-align: center;
+    font-weight: 700;
+    color: var(--nfv-navy);
+  }
+  .quick i { display: block; height: 8px; margin: 12px 0 0; border-radius: 3px; background: var(--nfv-cool-gray-2); }
+
+  /* The settings page: tabs, then one row of settings. */
+  .settings { position: absolute; top: 81px; left: 0; right: 0; bottom: 0; padding: 10px 14px; background: var(--nfv-white); z-index: 2; }
+  .settings__heading { margin: 0 0 8px; font-size: 1rem; font-weight: 700; }
+  .tabs { display: flex; gap: 14px; margin-bottom: 12px; border-bottom: 1px solid var(--nfv-cool-gray-2); color: var(--nfv-cool-gray-9); }
+  .tabs span { padding: 4px 0; }
+  .tabs .active { color: var(--nfv-navy); font-weight: 700; box-shadow: inset 0 -3px 0 var(--nfv-navy); }
+  .row { display: grid; grid-template-columns: 130px 1fr; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--nfv-cool-gray-2); }
+  .row__label { font-weight: 700; }
+  .row i { display: block; height: 8px; margin: 5px 0; border-radius: 3px; background: var(--nfv-cool-gray-2); }
+  .row--vacation .row__label { padding: 2px 6px; margin: -2px -6px; }
+
+  /* Form controls in the vacation responder section. */
+  .vr { display: grid; gap: 7px; }
+  .choice { display: flex; align-items: center; gap: 7px; }
+  .radio, .check {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--nfv-cool-gray-9);
+    border-radius: 50%;
+  }
+  .check { border-radius: 3px; }
+  .radio::after, .check::after { content: ""; position: absolute; inset: 2px; border-radius: inherit; background: var(--nfv-navy); }
+  .field { display: flex; align-items: center; gap: 8px; }
+  .field > span:first-child { width: 84px; flex: none; color: var(--nfv-cool-gray-9); }
+  .box {
+    flex: 1;
+    min-height: 22px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--nfv-cool-gray-4);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .box--message { min-height: 44px; white-space: normal; line-height: 1.35; }
+  .box span { display: inline-block; }
+  .save-row { margin-top: 4px; }
+  .save {
+    position: relative;
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  /* The banner Gmail shows across the top of the inbox while the reply is on. */
+  .banner {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 90px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--nfv-navy);
+    color: var(--nfv-white);
+    z-index: 4;
+  }
+  .banner b { color: var(--nfv-light-blue); }
+  .banner span:last-child { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
+  /* ---- Demo 1: find the setting (8 s loop) ----
+     Gear 6–22%, quick settings 22–56%, See all settings 30–52%, settings page 56–94%. */
+  .find-demo { --dur: 8s; }
+  .find-demo .gear .pointer { left: 50%; top: 55%; animation: find-pointer-gear var(--dur) infinite; }
+  .find-demo .outline-button .pointer { left: 60%; top: 55%; animation: find-pointer-all var(--dur) infinite; }
+  .find-demo .gear { animation: find-gear var(--dur) infinite; }
+  .find-demo .quick { animation: find-quick var(--dur) infinite; }
+  .find-demo .outline-button { animation: find-all var(--dur) infinite; }
+  .find-demo .settings { animation: find-settings var(--dur) infinite; }
+  .find-demo .row--vacation .row__label { animation: find-row var(--dur) infinite; }
+  .find-demo .steps li:nth-child(1) { animation: find-step-1 var(--dur) infinite; }
+  .find-demo .steps li:nth-child(2) { animation: find-step-2 var(--dur) infinite; }
+  .find-demo .steps li:nth-child(3) { animation: find-step-3 var(--dur) infinite; }
+
+  @keyframes find-pointer-gear {
+    0%, 4% { opacity: 0; transform: translate(-70px, 60px); }
+    14%, 26% { opacity: 1; transform: translate(0, 0); }
+    29%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes find-pointer-all {
+    0%, 28% { opacity: 0; transform: translate(30px, -30px); }
+    36%, 52% { opacity: 1; transform: translate(0, 0); }
+    55%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes find-gear { 0%, 17%, 56%, 100% { background: transparent; } 18%, 55% { background: var(--nfv-light-blue); } }
+  @keyframes find-quick { 0%, 20% { opacity: 0; transform: translateY(-6px); } 22%, 54% { opacity: 1; transform: translateY(0); } 56%, 100% { opacity: 0; transform: translateY(-6px); } }
+  @keyframes find-all { 0%, 45%, 53%, 100% { background: var(--nfv-white); } 46%, 52% { background: var(--nfv-light-blue); } }
+  @keyframes find-settings { 0%, 54% { opacity: 0; } 57%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes find-row { 0%, 64% { background: transparent; } 67%, 94% { background: var(--nfv-light-blue); } 97%, 100% { background: transparent; } }
+  @keyframes find-step-1 { 0%, 2%, 24%, 100% { background: var(--nfv-white); } 4%, 22% { background: var(--nfv-light-blue); } }
+  @keyframes find-step-2 { 0%, 24%, 55%, 100% { background: var(--nfv-white); } 26%, 53% { background: var(--nfv-light-blue); } }
+  @keyframes find-step-3 { 0%, 55%, 94%, 100% { background: var(--nfv-white); } 57%, 92% { background: var(--nfv-light-blue); } }
+
+  /* ---- Demo 2: turn it on (9 s loop) ----
+     "On" 6–14%, dates 20–30%, subject and message 34–46%, Save 52–68%, banner 70–94%. */
+  .on-demo { --dur: 9s; }
+  .on-demo .browser { height: 372px; }  /* tall enough for Save Changes */
+  .on-demo .inbox { padding-top: 56px; }  /* room for the banner above the inbox rows */
+  .on-demo .opt-on .pointer { left: 40%; top: 55%; animation: on-pointer-on var(--dur) infinite; }
+  .on-demo .opt-last .pointer { left: 40%; top: 55%; animation: on-pointer-last var(--dur) infinite; }
+  .on-demo .save .pointer { left: 55%; top: 55%; animation: on-pointer-save var(--dur) infinite; }
+  .on-demo .opt-off .radio::after { animation: on-dot-off var(--dur) infinite; }
+  .on-demo .opt-on .radio::after { animation: on-dot-on var(--dur) infinite; }
+  .on-demo .opt-last .check::after { animation: on-dot-last var(--dur) infinite; }
+  .on-demo .fill-dates { animation: on-dates var(--dur) infinite; }
+  .on-demo .fill-text { animation: on-text var(--dur) infinite; }
+  .on-demo .save { animation: on-save var(--dur) infinite; }
+  .on-demo .settings { animation: on-settings var(--dur) infinite; }
+  .on-demo .banner { animation: on-banner var(--dur) infinite; }
+  .on-demo .steps li:nth-child(1) { animation: on-step-1 var(--dur) infinite; }
+  .on-demo .steps li:nth-child(2) { animation: on-step-2 var(--dur) infinite; }
+  .on-demo .steps li:nth-child(3) { animation: on-step-3 var(--dur) infinite; }
+
+  @keyframes on-pointer-on {
+    0%, 2% { opacity: 0; transform: translate(60px, 40px); }
+    8%, 16% { opacity: 1; transform: translate(0, 0); }
+    18%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes on-pointer-last {
+    0%, 17% { opacity: 0; transform: translate(0, -30px); }
+    21%, 30% { opacity: 1; transform: translate(0, 0); }
+    32%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes on-pointer-save {
+    0%, 48% { opacity: 0; transform: translate(60px, -40px); }
+    56%, 68% { opacity: 1; transform: translate(0, 0); }
+    70%, 100% { opacity: 0; transform: translate(0, 0); }
+  }
+  @keyframes on-dot-off { 0%, 11% { opacity: 1; } 12%, 96% { opacity: 0; } 97%, 100% { opacity: 1; } }
+  @keyframes on-dot-on { 0%, 11% { opacity: 0; } 12%, 96% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes on-dot-last { 0%, 24% { opacity: 0; } 25%, 96% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes on-dates { 0%, 19% { opacity: 0; } 22%, 96% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes on-text { 0%, 33% { opacity: 0; } 38%, 96% { opacity: 1; } 97%, 100% { opacity: 0; } }
+  @keyframes on-save {
+    0%, 61%, 67%, 100% { background: var(--nfv-navy); color: var(--nfv-white); }
+    62%, 66% { background: var(--nfv-light-blue); color: var(--nfv-midnight); }
+  }
+  @keyframes on-settings { 0%, 69% { opacity: 1; } 72%, 94% { opacity: 0; } 97%, 100% { opacity: 1; } }
+  @keyframes on-banner { 0%, 70% { opacity: 0; transform: translateY(-8px); } 73%, 94% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; transform: translateY(-8px); } }
+  @keyframes on-step-1 { 0%, 2%, 18%, 100% { background: var(--nfv-white); } 4%, 16% { background: var(--nfv-light-blue); } }
+  @keyframes on-step-2 { 0%, 18%, 48%, 100% { background: var(--nfv-white); } 20%, 46% { background: var(--nfv-light-blue); } }
+  @keyframes on-step-3 { 0%, 48%, 94%, 100% { background: var(--nfv-white); } 50%, 92% { background: var(--nfv-light-blue); } }
+
+  /* Ready-to-copy replies */
+  .cards--pairs { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .reply-text { margin: 10px 0 0; padding: 12px 14px; border-left: 3px solid var(--nfv-light-blue); background: var(--nfv-white); }
+  .reply-text p { margin: 0 0 8px; }
+  .reply-text p:last-child { margin-bottom: 0; }
+  .leave-list { margin: 8px 0 0; padding-left: 1.2em; }
+  .leave-list li { margin: 6px 0; }
+
+  /* ---- Pause button and reduced motion: show each demo's finished state ---- */
+  .motion-paused .demo *,
+  .motion-paused .demo *::before,
+  .motion-paused .demo *::after { animation-play-state: paused !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .demo *, .demo *::before, .demo *::after { animation: none !important; }
+    .demo__toolbar, .pointer, .quick { display: none; }
+    .find-demo .row--vacation .row__label { background: var(--nfv-light-blue); }
+    .on-demo .opt-off .radio::after { opacity: 0; }
+    .save { background: var(--nfv-navy); color: var(--nfv-white); }
+    .on-demo .banner { display: none; }
+  }
+
+  @media (max-width: 600px) {
+    .browser { height: 380px; }
+    .on-demo .browser { height: 440px; }   /* the form stacks taller on a phone */
+    .on-demo .inbox { padding-top: 80px; }  /* and the banner wraps to two lines */
+    .row { grid-template-columns: 1fr; gap: 6px; }
+    .tabs span:nth-child(n + 4) { display: none; }
+    .quick { width: 190px; }
+  }
+</style>
+{% endblock %}
+
+{% macro pointer() -%}
+<svg class="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5v17l4.6-4.3 3 6.6 3-1.4-3-6.4h6.3z" fill="#231F20" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{% macro gear_icon() -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="#6D6E71" aria-hidden="true"><circle cx="12" cy="12" r="8.2" stroke-width="3.4" stroke-dasharray="3.2 3.24"/><circle cx="12" cy="12" r="5.6" stroke-width="2.4"/></svg>
+{%- endmacro %}
+
+{% macro pause_button() -%}
+<div class="demo__toolbar"><button type="button" class="motion-toggle" aria-pressed="false">Pause animations</button></div>
+{%- endmacro %}
+
+{# The top of a Gmail window: browser bar, search, gear, account. #}
+{% macro gmail_top(gear_pointer=false) -%}
+<div class="browser__bar"><i></i><i></i><i></i><span>Inbox</span></div>
+<div class="topbar">
+  <span class="topbar__search"></span>
+  <span class="gear">{{ gear_icon() }}{% if gear_pointer %}{{ pointer() }}{% endif %}</span>
+  <span class="avatar"></span>
+</div>
+{%- endmacro %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+<section class="block" style="padding-top: 24px;">
+  <span class="kicker">Issue {{ issue.number }} · This week's skill</span>
+  {{ ui.headline("Set it once.", "Enjoy your break.", tag="h1", class_="display") }}
+  <p class="lede">
+    Gmail's vacation responder answers your email while you're away. Families and coworkers know
+    you're out and when you'll be back, and you don't have to check your inbox over break.
+  </p>
+  <hr class="rule">
+</section>
+
+{# ----------------------------------------------------------- Find it #}
+<section class="block">
+  {{ ui.headline("Find it.", "It lives in Settings.") }}
+  <p>
+    In Gmail on your computer, click <b>Settings</b> (the gear) at the top right, then
+    <b>See all settings</b>. Stay on the <b>General</b> tab and scroll down to
+    <b>Vacation responder</b>.
+  </p>
+
+  <figure class="demo find-demo" data-gif="find-the-setting" data-gif-seconds="8" data-gif-start="0.8">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="browser" aria-hidden="true">
+        {{ gmail_top(gear_pointer=true) }}
+        <div class="inbox"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="quick">
+          <p class="quick__title">Quick settings</p>
+          <span class="outline-button">See all settings{{ pointer() }}</span>
+          <i></i><i></i><i></i>
+        </div>
+        <div class="settings">
+          <p class="settings__heading">Settings</p>
+          <div class="tabs"><span class="active">General</span><span>Labels</span><span>Inbox</span><span>Accounts</span><span>Filters</span></div>
+          <div class="row"><span class="row__label">Language:</span><span><i></i><i style="width:60%"></i></span></div>
+          <div class="row"><span class="row__label">Signature:</span><span><i></i><i style="width:70%"></i></span></div>
+          <div class="row row--vacation"><span class="row__label target">Vacation responder:</span><span><i></i><i style="width:50%"></i></span></div>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><span>Click Settings (the gear)</span></li>
+        <li><span>Click See all settings</span></li>
+        <li><span>On General, scroll to Vacation responder</span></li>
+      </ol>
+    </div>
+  </figure>
+</section>
+
+{# ------------------------------------------------------------- Turn it on #}
+<section class="block">
+  {{ ui.headline("Turn it on.", "Dates, a message, and Save.") }}
+  <p>
+    Select <b>Vacation responder on</b>. Set the <b>First day</b> you're away, then check
+    <b>Last day</b> and set the last day you're away. Add a subject and a short message, and click
+    <b>Save Changes</b> at the bottom of the page.
+  </p>
+
+  <figure class="demo on-demo" data-gif="turn-it-on" data-gif-seconds="9" data-gif-start="0.6">
+    <div class="demo__panel">
+      {{ pause_button() }}
+      <div class="browser" aria-hidden="true">
+        {{ gmail_top() }}
+        <div class="inbox"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="banner"><span><b>Vacation responder:</b> Out of the office until January 5</span><span>End now</span></div>
+        <div class="settings">
+          <div class="row">
+            <span class="row__label">Vacation responder:</span>
+            <div class="vr">
+              <span class="choice opt-off"><span class="radio"></span>Vacation responder off</span>
+              <span class="choice opt-on"><span class="radio"></span><span class="target">Vacation responder on{{ pointer() }}</span></span>
+              <span class="field"><span>First day:</span><span class="box"><span class="fill-dates">December 22, 2026</span></span></span>
+              <span class="field"><span class="choice opt-last"><span class="check"></span><span class="target">Last day:{{ pointer() }}</span></span><span class="box"><span class="fill-dates">January 4, 2027</span></span></span>
+              <span class="field"><span>Subject:</span><span class="box"><span class="fill-text">Out of the office until January 5</span></span></span>
+              <span class="field"><span>Message:</span><span class="box box--message"><span class="fill-text">Thank you for your email. I'm away for winter break and will reply when I'm back on January 5.</span></span></span>
+              <span class="save-row"><span class="save">Save Changes{{ pointer() }}</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><span>Select Vacation responder on</span></li>
+        <li><span>Add your dates, subject, and message</span></li>
+        <li><span>Click Save Changes</span></li>
+      </ol>
+    </div>
+    <figcaption>
+      The dates here are only an example. Use the days you'll actually be away.
+    </figcaption>
+  </figure>
+</section>
+
+{# ------------------------------------------------------- Good to know #}
+<section class="block">
+  {{ ui.headline("Good to know.", "Four quick facts.") }}
+  <ul class="cards cards--pairs">
+    <li class="card">
+      <h3>It starts on its own</h3>
+      <p>The reply turns on at 12:00 AM on your first day and stops at 11:59 PM on your last day.
+        You can set it today and forget it.</p>
+    </li>
+    <li class="card">
+      <h3>One reply per person</h3>
+      <p>Each sender usually gets your reply once. If they write again more than four days later,
+        they get it again.</p>
+    </li>
+    <li class="card">
+      <h3>Families get it too</h3>
+      <p>Leave the "only send a response to" boxes under the message unchecked, so parents and
+        guardians get your reply, not only your coworkers.</p>
+    </li>
+    <li class="card">
+      <h3>Back early?</h3>
+      <p>While the reply is on, a banner sits across the top of your inbox. Click <b>End now</b> to
+        turn it off.</p>
+    </li>
+  </ul>
+</section>
+
+{# ------------------------------------------------------- Ready to copy #}
+<section class="block">
+  {{ ui.headline("Ready to copy.", "Fill in your own dates.") }}
+  <ul class="cards cards--pairs">
+    <li class="card">
+      <h3>English</h3>
+      <div class="reply-text">
+        <p><b>Subject:</b> Out of the office until [date]</p>
+        <p>Thank you for your email. I'm away for winter break from [first day] to [last day], and I'm
+          not checking email. I'll reply when I'm back on [date].</p>
+        <p>If something can't wait, please call the school office at [phone number].</p>
+      </div>
+    </li>
+    <li class="card" lang="es">
+      <h3>Español</h3>
+      <div class="reply-text">
+        <p><b>Asunto:</b> Fuera de la oficina hasta el [fecha]</p>
+        <p>Gracias por su correo. Estoy de vacaciones de invierno del [primer día] al [último día] y no
+          estoy revisando mi correo. Le responderé cuando regrese el [fecha].</p>
+        <p>Si algo no puede esperar, por favor llame a la oficina de la escuela al [número de teléfono].</p>
+      </div>
+    </li>
+  </ul>
+  <p>
+    If some of your families read Spanish, put both versions in one message, English first, so
+    everyone gets a reply they can read.
+  </p>
+
+  <aside class="callout">
+    <span class="kicker">Before you share</span>
+    <h3>Keep it short and general</h3>
+    <p>
+      Your reply goes to anyone who emails you, including people outside the district. Leave out your
+      personal cell number and travel plans, and never mention students. The school office number is
+      all people need.
+    </p>
+  </aside>
+
+  <div class="two-up">
+    <aside class="callout">
+      <span class="kicker">Try it this week</span>
+      <h3>Set it before you leave</h3>
+      <p>
+        Set your reply today with your first day off as the first day. It turns itself on at midnight,
+        so you don't have to remember on your way out the door.
+      </p>
+    </aside>
+    <aside class="callout">
+      <span class="kicker">Before you go</span>
+      <h3>Two more for your Mac</h3>
+      <ul class="leave-list">
+        <li>Check that your files are saved in Google Drive.</li>
+        <li>Install any waiting updates: Apple menu → <b>System Settings</b> → <b>General</b> →
+          <b>Software Update</b>.</li>
+      </ul>
+      <p>Then log out like we covered in <a href="004-lock-screen.html">Issue 4</a>. Have a restful
+        break!</p>
+    </aside>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Pause / play every demo on the page (WCAG 2.2.2: moving content can be paused).
+  const motionToggles = document.querySelectorAll(".motion-toggle");
+  function setMotionPaused(paused) {
+    document.body.classList.toggle("motion-paused", paused);
+    motionToggles.forEach((button) => {
+      button.setAttribute("aria-pressed", String(paused));
+      button.textContent = paused ? "Play animations" : "Pause animations";
+    });
+  }
+  motionToggles.forEach((button) =>
+    button.addEventListener("click", () =>
+      setMotionPaused(!document.body.classList.contains("motion-paused"))
+    )
+  );
+</script>
+{% endblock %}

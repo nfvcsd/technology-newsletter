@@ -19,3 +19,5 @@ privacy:
   label: Privacy & security
 access:
   label: Accessibility & language
+email:
+  label: Email

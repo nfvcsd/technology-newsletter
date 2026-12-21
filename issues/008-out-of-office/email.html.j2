@@ -1,0 +1,117 @@
+{% extends "email_base.html.j2" %}
+{% import "email_macros.html.j2" as em %}
+
+{% block content %}
+
+{# ------------------------------------------------------------------ Hero #}
+{% call em.row("28px 28px 8px") %}
+  {{ em.kicker("Issue " ~ issue.number ~ " · This week's skill") }}
+  {{ em.headline("Set it once.", "Enjoy your break.", size=28) }}
+  {% call em.paragraph() %}
+    Gmail's vacation responder answers your email while you're away. Families and coworkers know
+    you're out and when you'll be back, and you don't have to check your inbox over break.
+  {% endcall %}
+  {{ em.rule() }}
+{% endcall %}
+
+{# ----------------------------------------------------------- Find it #}
+{% call em.row("28px 28px 32px") %}
+  {{ em.headline("Find it.", "It lives in Settings.") }}
+  {% call em.paragraph() %}
+    In Gmail on your computer, click <strong>Settings</strong> (the gear) at the top right, then
+    <strong>See all settings</strong>. Stay on the <strong>General</strong> tab and scroll down to
+    <strong>Vacation responder</strong>.
+  {% endcall %}
+  {{ em.image(absolute(gifs["find-the-setting"]), "Animation: the pointer clicks the gear at the top right of Gmail, then See all settings. The Settings page opens on the General tab, and the Vacation responder row is highlighted.", href=absolute(issue.filename)) }}
+  {{ em.steps(["Click Settings (the gear)", "Click See all settings", "On General, scroll to Vacation responder"]) }}
+{% endcall %}
+
+{# ------------------------------------------------------------- Turn it on #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Turn it on.", "Dates, a message, and Save.") }}
+  {% call em.paragraph() %}
+    Select <strong>Vacation responder on</strong>. Set the <strong>First day</strong> you're away,
+    then check <strong>Last day</strong> and set the last day you're away. Add a subject and a short
+    message, and click <strong>Save Changes</strong> at the bottom of the page.
+  {% endcall %}
+  {{ em.image(absolute(gifs["turn-it-on"]), "Animation: Vacation responder on is selected. First day December 22, 2026 and last day January 4, 2027 are filled in, with the subject Out of the office until January 5 and a short message. Save Changes is clicked, and a banner across the top of the inbox shows the reply is on, with an End now link.", href=absolute(issue.filename)) }}
+  {{ em.steps(["Select Vacation responder on", "Add your dates, subject, and message", "Click Save Changes"]) }}
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    The dates here are only an example. Use the days you'll actually be away.
+  {% endcall %}
+{% endcall %}
+
+{# ------------------------------------------------------- Good to know #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Good to know.", "Four quick facts.") }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.item("It starts on its own") %}The reply turns on at 12:00 AM on your first day and stops at 11:59 PM on your last day. You can set it today and forget it.{% endcall %}
+    {% call em.item("One reply per person") %}Each sender usually gets your reply once. If they write again more than four days later, they get it again.{% endcall %}
+    {% call em.item("Families get it too") %}Leave the "only send a response to" boxes under the message unchecked, so parents and guardians get your reply, not only your coworkers.{% endcall %}
+    {% call em.item("Back early?") %}While the reply is on, a banner sits across the top of your inbox. Click <strong>End now</strong> to turn it off.{% endcall %}
+  </table>
+{% endcall %}
+
+{# ------------------------------------------------------- Ready to copy #}
+{% call em.row("0 28px 32px") %}
+  {{ em.headline("Ready to copy.", "Fill in your own dates.") }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% call em.item("English") %}
+      <strong>Subject:</strong> Out of the office until [date]<br><br>
+      Thank you for your email. I'm away for winter break from [first day] to [last day], and I'm not
+      checking email. I'll reply when I'm back on [date].<br><br>
+      If something can't wait, please call the school office at [phone number].
+    {% endcall %}
+    {% call em.item("Español") %}
+      <span lang="es"><strong>Asunto:</strong> Fuera de la oficina hasta el [fecha]<br><br>
+      Gracias por su correo. Estoy de vacaciones de invierno del [primer día] al [último día] y no
+      estoy revisando mi correo. Le responderé cuando regrese el [fecha].<br><br>
+      Si algo no puede esperar, por favor llame a la oficina de la escuela al [número de teléfono].</span>
+    {% endcall %}
+  </table>
+  <div style="height:12px;line-height:12px;font-size:12px;">&nbsp;</div>
+  {% call em.paragraph() %}
+    If some of your families read Spanish, put both versions in one message, English first, so
+    everyone gets a reply they can read.
+  {% endcall %}
+{% endcall %}
+
+{# ------------------------------------------------------------ Callouts #}
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Before you share", "Keep it short and general") %}
+    {% call em.paragraph() %}
+      Your reply goes to anyone who emails you, including people outside the district. Leave out
+      your personal cell number and travel plans, and never mention students. The school office
+      number is all people need.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 16px") %}
+  {% call em.callout("Try it this week", "Set it before you leave") %}
+    {% call em.paragraph() %}
+      Set your reply today with your first day off as the first day. It turns itself on at
+      midnight, so you don't have to remember on your way out the door.
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% call em.row("0 28px 40px") %}
+  {% call em.callout("Before you go", "Two more for your Mac") %}
+    {% call em.paragraph() %}
+      Check that your files are saved in Google Drive.
+    {% endcall %}
+    {% call em.paragraph() %}
+      Install any waiting updates: Apple menu → <strong>System Settings</strong> →
+      <strong>General</strong> → <strong>Software Update</strong>.
+    {% endcall %}
+    {% call em.paragraph() %}
+      Then log out like we covered in
+      <a href="{{ absolute('004-lock-screen.html') }}" style="color:{{ em.NAVY }};">Issue 4</a>.
+      Have a restful break!
+    {% endcall %}
+  {% endcall %}
+{% endcall %}
+
+{% endblock %}
